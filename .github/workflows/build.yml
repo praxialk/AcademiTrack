@@ -1,0 +1,65 @@
+name: Build AcademiTrack
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install pyinstaller customtkinter bcrypt pillow
+
+      - name: Build .app
+        run: |
+          pyinstaller --windowed --onedir --name "AcademiTrack" \
+            --hidden-import customtkinter \
+            --hidden-import PIL \
+            --hidden-import bcrypt \
+            --collect-all customtkinter \
+            main.py
+
+      - name: Zip .app
+        run: ditto -c -k --keepParent dist/AcademiTrack.app AcademiTrack-Mac.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AcademiTrack-Mac
+          path: AcademiTrack-Mac.zip
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install pyinstaller customtkinter bcrypt pillow
+
+      - name: Build .exe
+        run: |
+          pyinstaller --windowed --onedir --name "AcademiTrack" `
+            --hidden-import customtkinter `
+            --hidden-import PIL `
+            --hidden-import bcrypt `
+            --collect-all customtkinter `
+            main.py
+
+      - name: Zip output
+        run: Compress-Archive -Path dist\AcademiTrack -DestinationPath AcademiTrack-Windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AcademiTrack-Windows
+          path: AcademiTrack-Windows.zip
